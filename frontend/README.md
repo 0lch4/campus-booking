@@ -24,6 +24,10 @@ npm run dev
 
 ## Structure
 
-- `src/App.tsx`: routes
+- `src/App.tsx`: routes, pages inside `RequireAuth` need a logged in user
+- `src/api/client.ts`: `api()` for backend calls, adds the token and turns errors into `ApiError`
+- `src/auth/`: login state, use `useAuth()` in components to get the user, `login`, `logout`
 - `src/components/`: shared components, e.g. `Layout` with the nav
 - `src/pages/`: one component per route
+
+The token is kept in `localStorage`. Any request that gets 401 logs the user out, e.g. when the token expires after `JWT_EXPIRE_MINUTES`.
