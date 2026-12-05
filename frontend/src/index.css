@@ -14,3 +14,34 @@ body {
   margin: 0 auto;
   padding: 0 16px;
 }
+
+.header {
+  border-bottom: 1px solid #d1d9e0;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.nav a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nav a.active:not(.brand) {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.brand {
+  font-weight: 700;
+}
+
+.nav-end {
+  margin-left: auto;
+}

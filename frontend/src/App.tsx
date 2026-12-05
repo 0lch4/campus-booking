@@ -1,7 +1,21 @@
+import { Route, Routes } from "react-router";
+import Layout from "./components/Layout.tsx";
+import LoginPage from "./pages/LoginPage.tsx";
+import MyBookingsPage from "./pages/MyBookingsPage.tsx";
+import NotFoundPage from "./pages/NotFoundPage.tsx";
+import RegisterPage from "./pages/RegisterPage.tsx";
+import RoomsPage from "./pages/RoomsPage.tsx";
+
 export default function App() {
   return (
-    <main className="container">
-      <h1>Campus Booking</h1>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<RoomsPage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
+        <Route path="my-bookings" element={<MyBookingsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }
