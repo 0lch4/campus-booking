@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { api, errorText } from "../api/client.ts";
 import type { Booking, Room } from "../api/types.ts";
 import { useApi } from "../hooks/useApi.ts";
 import { formatDate, formatTime } from "../utils/time.ts";
@@ -22,6 +23,30 @@ export default function MyBookingsPage() {
   const roomNames = new Map(
     rooms.data?.map((room) => [room.id, room.name] as const),
   );
+  // Wait for room names too, so the list doesn't flash "Room #1" first.
+  // If rooms fail to load, the list is shown with the fallback names.
+  const list = rooms.loading && !rooms.data ? undefined : bookings.data;
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function cancel(booking: Booking) {
+    const when = `${formatDate(booking.starts_at)} ${formatTime(booking.starts_at)}`;
+    if (!window.confirm(`Cancel "${booking.title}" on ${when}?`)) return;
+    setError(null);
+    setMessage(null);
+    setCancellingId(booking.id);
+    try {
+      await api<Booking>(`/bookings/${booking.id}/cancel`, { method: "POST" });
+      setMessage(`Cancelled "${booking.title}"`);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setCancellingId(null);
+      // Also after an error, e.g. the booking was cancelled in another tab
+      bookings.reload();
+    }
+  }
 
   return (
     <>
@@ -42,21 +67,26 @@ export default function MyBookingsPage() {
           All
         </button>
       </div>
-      {bookings.error && (
+      {(error ?? bookings.error) && (
         <p className="error" role="alert">
-          {bookings.error}
+          {error ?? bookings.error}
         </p>
       )}
-      {bookings.loading && !bookings.data && <p>Loading…</p>}
-      {bookings.data && bookings.data.length === 0 && (
+      {message && (
+        <p className="success" role="status">
+          {message}
+        </p>
+      )}
+      {!list && !bookings.error && <p>Loading…</p>}
+      {list && list.length === 0 && (
         <p className="muted">
           {filter === "upcoming" ? "No upcoming bookings." : "No bookings yet."}{" "}
           <Link to="/">Book a room</Link>
         </p>
       )}
-      {bookings.data && bookings.data.length > 0 && (
+      {list && list.length > 0 && (
         <ul className="cards">
-          {bookings.data.map((booking) => {
+          {list.map((booking) => {
             const state = bookingState(booking);
             return (
               <li
@@ -80,6 +110,15 @@ export default function MyBookingsPage() {
                     </p>
                   )}
                 </div>
+                {state === "upcoming" && (
+                  <button
+                    type="button"
+                    disabled={cancellingId === booking.id}
+                    onClick={() => cancel(booking)}
+                  >
+                    {cancellingId === booking.id ? "Cancelling…" : "Cancel"}
+                  </button>
+                )}
               </li>
             );
           })}
