@@ -145,3 +145,28 @@ body {
 .slots {
   padding-left: 20px;
 }
+
+.tabs {
+  display: inline-flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tabs button,
+.card button {
+  padding: 6px 14px;
+  border: 1px solid #1f2328;
+  border-radius: 6px;
+  background: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabs button[aria-pressed="true"] {
+  background: #1f2328;
+  color: #ffffff;
+}
+
+.card.inactive {
+  opacity: 0.6;
+}

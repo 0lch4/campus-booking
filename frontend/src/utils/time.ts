@@ -20,6 +20,16 @@ export function dayRange(date: string): { from: string; to: string } {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
+/** Date in local time, e.g. "Mon, Dec 7, 2026", the format follows the browser language. */
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString([], {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 /** "09:30" in local time. */
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString([], {
