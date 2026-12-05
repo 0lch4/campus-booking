@@ -28,6 +28,8 @@ npm run dev
 - `src/api/client.ts`: `api()` for backend calls, adds the token and turns errors into `ApiError`
 - `src/auth/`: login state, use `useAuth()` in components to get the user, `login`, `logout`
 - `src/components/`: shared components, e.g. `Layout` with the nav
+- `src/hooks/useApi.ts`: loads data for a page, gives `data`, `error`, `loading`, `reload()`
 - `src/pages/`: one component per route
+- `src/utils/time.ts`: forms use local time, the API uses UTC, helpers convert between them
 
 The token is kept in `localStorage`. Any request that gets 401 logs the user out, e.g. when the token expires after `JWT_EXPIRE_MINUTES`.

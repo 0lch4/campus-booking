@@ -41,10 +41,20 @@ function errorMessage(body: unknown, status: number): string {
   if (Array.isArray(detail)) {
     // FastAPI validation errors, e.g. "password: String should have at least 8 characters"
     return (detail as ValidationIssue[])
-      .map((issue) => `${issue.loc.at(-1)}: ${issue.msg}`)
+      .map((issue) => {
+        const field = issue.loc.at(-1);
+        const message = issue.msg.replace(/^Value error, /, "");
+        // Errors about the whole body (e.g. from a model validator) have no field name
+        return field === "body" ? message : `${field}: ${message}`;
+      })
       .join("\n");
   }
   return `Request failed (${status})`;
+}
+
+/** Message to show the user for an error thrown by api(). */
+export function errorText(error: unknown): string {
+  return error instanceof ApiError ? error.message : "Can't reach the server";
 }
 
 type RequestOptions = { method?: string; body?: unknown };
