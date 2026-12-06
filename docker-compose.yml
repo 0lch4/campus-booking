@@ -1,3 +1,19 @@
+# Whole app from images in GHCR (published by CI).
+# To build from local code instead, add the dev file:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+
+x-backend: &backend
+  image: ghcr.io/0lch4/campus-booking-backend:${IMAGE_TAG:-latest}
+  environment:
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB}
+    # Inside the compose network the db is always "db", whatever .env says
+    POSTGRES_HOST: db
+    POSTGRES_PORT: 5432
+    JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+
 services:
   db:
     image: postgres:17-alpine
@@ -16,6 +32,39 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Runs the migrations once and exits, the backend starts after it succeeds
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    image: ghcr.io/0lch4/campus-booking-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
 
 volumes:
   pgdata:
