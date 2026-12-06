@@ -1,6 +1,22 @@
 # campus-booking
 Project for EMPPP course
 
+## Run the whole app
+
+```
+cp .env.example .env    # then set JWT_SECRET
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+docker compose exec backend python -m app.db.seed    # test users + rooms, once
+```
+
+- App: http://localhost:8080, API docs: http://localhost:8080/api/docs
+- Services: `db`, `migrate` (runs the migrations and exits, the backend starts after it), `backend`, `frontend` (nginx, proxies `/api` to the backend)
+- `docker-compose.dev.yml` builds the images from local code and publishes the backend on `localhost:8000` for `npm run dev`
+- Without the dev file, `docker compose up -d` pulls the images from GHCR, they're published by CI. Use `IMAGE_TAG` in `.env` to pick a version (default `latest`).
+- Stop with `docker compose -f docker-compose.yml -f docker-compose.dev.yml down`, add `-v` to also delete the db data.
+
+To skip the `-f` flags, add `COMPOSE_FILE=docker-compose.yml;docker-compose.dev.yml` to `.env` (use `:` instead of `;` on Linux / macOS).
+
 ## Database
 
 ```

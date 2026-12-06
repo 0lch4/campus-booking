@@ -1,0 +1,19 @@
+# Builds the backend and frontend from local code instead of pulling them from GHCR:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+
+services:
+  migrate:
+    image: campus-booking-backend:dev
+    # Uses the image built for the backend below
+    pull_policy: never
+
+  backend:
+    image: campus-booking-backend:dev
+    build: ./backend
+    ports:
+      # So the Vite dev server (npm run dev) can proxy /api to it
+      - "8000:8000"
+
+  frontend:
+    image: campus-booking-frontend:dev
+    build: ./frontend
