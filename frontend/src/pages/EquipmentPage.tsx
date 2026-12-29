@@ -6,6 +6,23 @@ import PageHeader from "../components/PageHeader.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { CATEGORIES, category } from "../utils/equipment.ts";
 
+const UNIT = / #(\d+)$/;
+
+/** "Laptop X #03" -> "#03", other names stay as "Book". */
+function unitLabel(name: string) {
+  return UNIT.exec(name)?.[0].trim() ?? "Book";
+}
+
+/** Units of the same model ("Laptop X #01", "#02"...) in one group. */
+function groupByModel(items: Equipment[]): [string, Equipment[]][] {
+  const groups = new Map<string, Equipment[]>();
+  for (const item of items) {
+    const model = item.name.replace(UNIT, "");
+    groups.set(model, [...(groups.get(model) ?? []), item]);
+  }
+  return [...groups];
+}
+
 export default function EquipmentPage() {
   const [picked, setPicked] = useState<EquipmentCategory | null>(null);
   const [search, setSearch] = useState("");
@@ -81,31 +98,44 @@ export default function EquipmentPage() {
       )}
       {shown && shown.length > 0 && (
         <ul className="cards">
-          {shown.map((item) => {
-            const cat = category(item.category);
+          {groupByModel(shown).map(([model, units]) => {
+            const first = units[0];
+            const cat = category(first.category);
             return (
-              <li key={item.id} className="card tile">
+              <li key={model} className="card tile">
                 <div className="tile-head">
-                  <span className={`tile-icon cat-${item.category}`}>
+                  <span className={`tile-icon cat-${first.category}`}>
                     <Icon name={cat.icon} size={22} />
                   </span>
-                  <span className="chip">{cat.label}</span>
+                  <span className="chip">
+                    {units.length > 1 ? `${units.length} units` : cat.label}
+                  </span>
                 </div>
-                <h3>{item.name}</h3>
+                <h3>{model}</h3>
                 <p className="muted tile-meta">
                   <Icon name="pin" size={14} />
-                  {item.location}
+                  {first.location}
                 </p>
-                {item.description && (
-                  <p className="tile-text">{item.description}</p>
+                {first.description && (
+                  <p className="tile-text">{first.description}</p>
                 )}
-                <p className="muted tile-meta small">
-                  <Icon name="tag" size={14} />
-                  {item.inventory_number}
-                </p>
-                <Link to={`/equipment/${item.id}`} className="button">
-                  Book
-                </Link>
+                {units.length > 1 ? (
+                  <div className="units" aria-label={`${model} units`}>
+                    {units.map((unit) => (
+                      <Link
+                        key={unit.id}
+                        to={`/equipment/${unit.id}`}
+                        title={unit.inventory_number}
+                      >
+                        {unitLabel(unit.name)}
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <Link to={`/equipment/${first.id}`} className="button">
+                    Book
+                  </Link>
+                )}
               </li>
             );
           })}

@@ -1234,3 +1234,25 @@ h3 .badge {
   width: 38px;
   height: 38px;
 }
+
+.units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.units a {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--accent-text);
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.units a:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}

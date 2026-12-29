@@ -14,7 +14,28 @@ const projector = {
   location: "A-1, room 204",
 };
 
+const LAPTOP = "Laptop Dell Latitude 5440";
+const PROJECTOR = "Projektor Epson EB-L210W";
+
 describe("EquipmentPage", () => {
+  it("shows units of one model in one card", async () => {
+    const second = { ...item, id: 9, name: `${LAPTOP} #02` };
+    mockApi({
+      "GET /auth/me": { body: user },
+      "GET /equipment": { body: [item, second] },
+    });
+    renderApp("/equipment");
+
+    expect(
+      await screen.findByRole("heading", { name: LAPTOP }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("2 units")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "#02" })).toHaveAttribute(
+      "href",
+      "/equipment/9",
+    );
+  });
+
   it("filters by category", async () => {
     mockApi({
       "GET /auth/me": { body: user },
@@ -22,16 +43,16 @@ describe("EquipmentPage", () => {
     });
     renderApp("/equipment");
 
-    expect(await screen.findByText(item.name)).toBeInTheDocument();
-    expect(screen.getByText(projector.name)).toBeInTheDocument();
+    expect(await screen.findByText(LAPTOP)).toBeInTheDocument();
+    expect(screen.getByText(PROJECTOR)).toBeInTheDocument();
 
     const chips = screen.getByRole("group", { name: "Category" });
     await userEvent.click(
       within(chips).getByRole("button", { name: /Projectors/ }),
     );
 
-    expect(screen.queryByText(item.name)).not.toBeInTheDocument();
-    expect(screen.getByText(projector.name)).toBeInTheDocument();
+    expect(screen.queryByText(LAPTOP)).not.toBeInTheDocument();
+    expect(screen.getByText(PROJECTOR)).toBeInTheDocument();
   });
 
   it("searches by inventory number", async () => {
@@ -43,8 +64,8 @@ describe("EquipmentPage", () => {
 
     await userEvent.type(await screen.findByLabelText("Search"), "0302");
 
-    expect(screen.queryByText(item.name)).not.toBeInTheDocument();
-    expect(screen.getByText(projector.name)).toBeInTheDocument();
+    expect(screen.queryByText(LAPTOP)).not.toBeInTheDocument();
+    expect(screen.getByText(PROJECTOR)).toBeInTheDocument();
   });
 });
 
