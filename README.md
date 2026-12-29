@@ -42,3 +42,10 @@ pre-commit install
 ```
 
 To check all files: `pre-commit run --all-files`
+
+## CI
+
+`.github/workflows/ci.yml` runs on every PR and push to `develop` / `main`:
+
+- backend: ruff check + format check, pytest on a Postgres service
+- frontend: ESLint, Prettier check, vitest, build
