@@ -57,3 +57,13 @@ docker run --rm --network campus-booking_default --env-file .env -e POSTGRES_HOS
 ```
 
 The container doesn't run migrations on start, so run them after every schema change. The network name comes from the repo folder name.
+
+## Tests
+
+Tests need a running Postgres (`docker compose up -d db`). They use a separate
+`campus_booking_test` db (created on first run), so dev data is never touched.
+
+```
+pip install -e ".[dev]"
+pytest
+```
