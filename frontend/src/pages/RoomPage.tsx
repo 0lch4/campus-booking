@@ -72,7 +72,7 @@ export default function RoomPage() {
 
   return (
     <>
-      <p>
+      <p className="back">
         <Link to="/">← All rooms</Link>
       </p>
       {room.error && (
@@ -83,93 +83,99 @@ export default function RoomPage() {
       {room.loading && <p>Loading…</p>}
       {room.data && (
         <>
-          <h1>{room.data.name}</h1>
-          <p className="muted">
-            Building {room.data.building} · {room.data.capacity} seats
-          </p>
-          {room.data.description && <p>{room.data.description}</p>}
+          <div className="room-header">
+            <h1>{room.data.name}</h1>
+            <p className="muted">
+              Building {room.data.building} · {room.data.capacity} seats
+            </p>
+            {room.data.description && <p>{room.data.description}</p>}
+          </div>
 
           {!room.data.is_active ? (
             <p>This room is not available for booking.</p>
           ) : (
-            <>
-              <h2>Bookings</h2>
-              <label className="filter">
-                Day
-                <input
-                  type="date"
-                  min={todayDate()}
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                />
-              </label>
-              {bookings.error && (
-                <p className="error" role="alert">
-                  {bookings.error}
-                </p>
-              )}
-              {bookings.loading && !bookings.data && <p>Loading…</p>}
-              {bookings.data && bookings.data.length === 0 && (
-                <p className="muted">No bookings on this day.</p>
-              )}
-              {bookings.data && bookings.data.length > 0 && (
-                <ul className="slots">
-                  {bookings.data.map((booking) => (
-                    <li key={booking.id}>
-                      <strong>
-                        {formatTime(booking.starts_at)}–
-                        {formatTime(booking.ends_at)}
-                      </strong>{" "}
-                      {booking.title}
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <h2>New booking</h2>
-              <form className="form" onSubmit={handleSubmit}>
-                <label>
-                  Title
+            <div className="room-layout">
+              <section>
+                <h2>Bookings</h2>
+                <label className="filter">
+                  Day
                   <input
-                    required
-                    maxLength={200}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
+                    type="date"
+                    min={todayDate()}
+                    value={date}
+                    onChange={(event) => setDate(event.target.value)}
                   />
                 </label>
-                <label>
-                  Start
-                  <input
-                    type="time"
-                    required
-                    value={start}
-                    onChange={(event) => setStart(event.target.value)}
-                  />
-                </label>
-                <label>
-                  End
-                  <input
-                    type="time"
-                    required
-                    value={end}
-                    onChange={(event) => setEnd(event.target.value)}
-                  />
-                </label>
-                {error && (
+                {bookings.error && (
                   <p className="error" role="alert">
-                    {error}
+                    {bookings.error}
                   </p>
                 )}
-                {message && (
-                  <p className="success" role="status">
-                    {message}
-                  </p>
+                {bookings.loading && !bookings.data && <p>Loading…</p>}
+                {bookings.data && bookings.data.length === 0 && (
+                  <p className="muted">No bookings on this day.</p>
                 )}
-                <button type="submit" disabled={pending}>
-                  {pending ? "Booking…" : "Book"}
-                </button>
-              </form>
-            </>
+                {bookings.data && bookings.data.length > 0 && (
+                  <ul className="slots">
+                    {bookings.data.map((booking) => (
+                      <li key={booking.id}>
+                        <strong>
+                          {formatTime(booking.starts_at)}–
+                          {formatTime(booking.ends_at)}
+                        </strong>{" "}
+                        {booking.title}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section>
+                <h2>New booking</h2>
+                <form className="form" onSubmit={handleSubmit}>
+                  <label>
+                    Title
+                    <input
+                      required
+                      maxLength={200}
+                      value={title}
+                      onChange={(event) => setTitle(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Start
+                    <input
+                      type="time"
+                      required
+                      value={start}
+                      onChange={(event) => setStart(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    End
+                    <input
+                      type="time"
+                      required
+                      value={end}
+                      onChange={(event) => setEnd(event.target.value)}
+                    />
+                  </label>
+                  {error && (
+                    <p className="error" role="alert">
+                      {error}
+                    </p>
+                  )}
+                  {message && (
+                    <p className="success" role="status">
+                      {message}
+                    </p>
+                  )}
+                  <button type="submit" disabled={pending}>
+                    {pending ? "Booking…" : "Book"}
+                  </button>
+                </form>
+              </section>
+            </div>
           )}
         </>
       )}
