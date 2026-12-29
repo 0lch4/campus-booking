@@ -27,7 +27,7 @@ from app.api.deps import get_db  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.core.security import create_access_token, hash_password  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Room, User, UserRole  # noqa: E402
+from app.models import Equipment, EquipmentCategory, Room, User, UserRole  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -65,7 +65,7 @@ async def session_maker() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     yield async_sessionmaker(engine, expire_on_commit=False)
     async with engine.begin() as conn:
         await conn.execute(
-            text("TRUNCATE bookings, rooms, users RESTART IDENTITY CASCADE")
+            text("TRUNCATE bookings, equipment, rooms, users RESTART IDENTITY CASCADE")
         )
     await engine.dispose()
 
@@ -122,3 +122,17 @@ async def room(session_maker) -> Room:
         session.add(room)
         await session.commit()
         return room
+
+
+@pytest.fixture
+async def item(session_maker) -> Equipment:
+    async with session_maker() as session:
+        item = Equipment(
+            name="Laptop Dell Latitude 5440 #1",
+            category=EquipmentCategory.LAPTOP,
+            inventory_number="INV-0001",
+            location="C-16, room 101",
+        )
+        session.add(item)
+        await session.commit()
+        return item

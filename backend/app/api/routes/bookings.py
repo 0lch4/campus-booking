@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import CurrentUser, DbSession
-from app.models import Booking, BookingStatus, Room, UserRole
+from app.models import Booking, BookingStatus, Equipment, Room, UserRole
 from app.schemas.booking import BookingCreate, BookingRead
 from app.schemas.room import INT32_MAX
 
@@ -21,9 +21,12 @@ EXCLUSION_VIOLATION = "23P01"
 async def create_booking(
     data: BookingCreate, user: CurrentUser, db: DbSession
 ) -> Booking:
-    room = await db.get(Room, data.room_id)
-    if room is None or not room.is_active:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Room not found")
+    if data.room_id is not None:
+        what, item = "Room", await db.get(Room, data.room_id)
+    else:
+        what, item = "Equipment", await db.get(Equipment, data.equipment_id)
+    if item is None or not item.is_active:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"{what} not found")
 
     booking = Booking(**data.model_dump(), user_id=user.id)
     db.add(booking)
@@ -33,7 +36,7 @@ async def create_booking(
         await db.rollback()
         if getattr(exc.orig, "sqlstate", None) == EXCLUSION_VIOLATION:
             raise HTTPException(
-                status.HTTP_409_CONFLICT, "Room already booked for this time"
+                status.HTTP_409_CONFLICT, f"{what} already booked for this time"
             ) from exc
         raise
     await db.refresh(booking)
