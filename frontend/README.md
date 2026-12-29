@@ -14,13 +14,15 @@ npm run dev
 
 ## Scripts
 
-| Command           | What it does                             |
-| ----------------- | ---------------------------------------- |
-| `npm run dev`     | dev server with hot reload               |
-| `npm run build`   | type check + production build to `dist/` |
-| `npm run preview` | serve the production build locally       |
-| `npm run lint`    | ESLint                                   |
-| `npm run format`  | Prettier, fixes files                    |
+| Command              | What it does                             |
+| -------------------- | ---------------------------------------- |
+| `npm run dev`        | dev server with hot reload               |
+| `npm run build`      | type check + production build to `dist/` |
+| `npm run preview`    | serve the production build locally       |
+| `npm run lint`       | ESLint                                   |
+| `npm run format`     | Prettier, fixes files                    |
+| `npm test`           | Vitest, runs all tests once              |
+| `npm run test:watch` | Vitest in watch mode                     |
 
 ## Structure
 
@@ -31,6 +33,9 @@ npm run dev
 - `src/hooks/useApi.ts`: loads data for a page, gives `data`, `error`, `loading`, `reload()`
 - `src/pages/`: one component per route
 - `src/utils/time.ts`: forms use local time, the API uses UTC, helpers convert between them
+- `src/test/`: test setup and helpers, `mockApi()` fakes backend replies, `renderApp()` renders the app on a path
+
+Tests sit next to the file they test (`*.test.ts(x)`), they run in happy-dom and never call the real backend.
 
 The token is kept in `localStorage`. Any request that gets 401 logs the user out, e.g. when the token expires after `JWT_EXPIRE_MINUTES`.
 
