@@ -1,44 +1,167 @@
 # campus-booking
-Project for EMPPP course
 
-## Run the whole app
+Room booking app for a campus, project for EMPPP course.
+
+Users log in, look through rooms and book them for a time slot. The db doesn't allow two active bookings of the same room at the same time. Admins add, edit and deactivate rooms.
+
+## Stack
+
+- backend: FastAPI, SQLAlchemy (async), Alembic, PostgreSQL, JWT
+- frontend: React + TypeScript, Vite, React Router
+- Docker compose, GitHub Actions, images in GHCR
+
+## Run locally
+
+Needs Docker with compose.
 
 ```
-cp .env.example .env    # then set JWT_SECRET
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+cp .env.example .env    # then set JWT_SECRET, at least 32 chars
+docker compose up -d
 docker compose exec backend python -m app.db.seed    # test users + rooms, once
 ```
 
-- App: http://localhost:8080, API docs: http://localhost:8080/api/docs
-- Services: `db`, `migrate` (runs the migrations and exits, the backend starts after it), `backend`, `frontend` (nginx, proxies `/api` to the backend)
-- `docker-compose.dev.yml` builds the images from local code and publishes the backend on `localhost:8000` for `npm run dev`
-- Without the dev file, `docker compose up -d` pulls the images from GHCR, they're published by CI. Use `IMAGE_TAG` in `.env` to pick a version (default `latest`).
-- Stop with `docker compose -f docker-compose.yml -f docker-compose.dev.yml down`, add `-v` to also delete the db data.
+- App: http://localhost:8080
+- API docs (Swagger): http://localhost:8080/api/docs
+- Stop: `docker compose down`, add `-v` to also delete the db data
 
-To skip the `-f` flags, add `COMPOSE_FILE=docker-compose.yml;docker-compose.dev.yml` to `.env` (use `:` instead of `;` on Linux / macOS).
+`docker compose up -d` pulls the images from GHCR (published by CI on merge to `main`). Use `IMAGE_TAG` in `.env` to pick a version, default `latest`.
 
-## Database
+To build the images from local code instead:
 
 ```
-cp .env.example .env
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+```
+
+The dev file also publishes the backend on `localhost:8000` for `npm run dev`. To skip the `-f` flags, add `COMPOSE_FILE=docker-compose.yml;docker-compose.dev.yml` to `.env` (use `:` instead of `;` on Linux / macOS).
+
+### Test accounts
+
+Created by the seed, together with rooms A-101, A-102, B-201, B-202.
+
+| Email | Password | Role |
+|---|---|---|
+| admin@example.com | admin123 | admin |
+| user@example.com | user123 | user |
+
+### Services
+
+| Service | What it does |
+|---|---|
+| `db` | Postgres 17, data in the `pgdata` volume, port 5432 |
+| `migrate` | runs `alembic upgrade head` and exits, the backend starts after it |
+| `backend` | API on port 8000 inside the network |
+| `frontend` | nginx with the built app on http://localhost:8080, proxies `/api` to the backend |
+
+Scripts in `db/init/` run only on first start of the db (empty volume), to rerun them: `docker compose down -v`.
+
+## Data model
+
+```mermaid
+erDiagram
+    users ||--o{ bookings : makes
+    rooms ||--o{ bookings : has
+
+    users {
+        int id PK
+        varchar email UK
+        varchar password_hash
+        varchar full_name
+        user_role role
+        timestamptz created_at
+    }
+
+    rooms {
+        int id PK
+        varchar name UK
+        varchar building
+        int capacity
+        text description
+        boolean is_active
+        timestamptz created_at
+    }
+
+    bookings {
+        int id PK
+        int room_id FK
+        int user_id FK
+        varchar title
+        timestamptz starts_at
+        timestamptz ends_at
+        booking_status status
+        timestamptz created_at
+    }
+```
+
+Overlapping active bookings of one room are blocked by an `EXCLUDE` constraint on `tstzrange(starts_at, ends_at, '[)')`, so 9:00–10:00 and 10:00–11:00 can both exist. Cancelled bookings don't block the slot. Rooms are never deleted, only deactivated, because bookings reference them.
+
+More in [docs/data-model.md](docs/data-model.md), endpoints in [docs/api.md](docs/api.md).
+
+## Development
+
+Without Docker for the app, only the db in Docker:
+
+```
 docker compose up -d db
 ```
 
-Postgres runs on `localhost:5432`, data is kept in the `pgdata` volume. Scripts in `db/init/` run only on first start (empty volume), to rerun them: `docker compose down -v`.
-
-## Lint + pre-commit
-
-Backend uses ruff, frontend uses ESLint + Prettier. Hooks run on every commit.
+Backend, see [backend/README.md](backend/README.md). Outside Docker set `POSTGRES_HOST=localhost` in `.env`, `db` only resolves inside the Docker network.
 
 ```
 cd backend
 python -m venv .venv
 .venv\Scripts\activate        # Linux / macOS: source .venv/bin/activate
 pip install -e ".[dev]"
-cd ../frontend
-npm ci
-cd ..
-pre-commit install
+alembic upgrade head
+python -m app.db.seed
+uvicorn app.main:app --reload
 ```
 
-To check all files: `pre-commit run --all-files`
+Frontend, see [frontend/README.md](frontend/README.md):
+
+```
+cd frontend
+npm ci
+npm run dev    # http://localhost:5173, /api goes to localhost:8000
+```
+
+### Lint + pre-commit
+
+Backend uses ruff, frontend uses ESLint + Prettier. After the setup above:
+
+```
+pre-commit install
+pre-commit run --all-files    # check all files
+```
+
+### Tests
+
+| | Command | Notes |
+|---|---|---|
+| backend | `cd backend && pytest` | needs the db running, uses a separate `campus_booking_test` db |
+| frontend | `cd frontend && npm test` | vitest, backend is mocked |
+
+## CI
+
+- `.github/workflows/ci.yml`: on every PR and push to `develop` / `main`
+  - backend: ruff check + format check, pytest on a Postgres service
+  - frontend: ESLint, Prettier check, vitest, build
+- `.github/workflows/images.yml`: builds the backend and frontend images and pushes them to GHCR (`ghcr.io/0lch4/campus-booking-backend`, `-frontend`)
+  - push to `main`: `latest` + `sha-<commit>`
+  - tag `v1.2.0`: `1.2.0` + `1.2`
+  - can also be started by hand in Actions (Run workflow)
+
+## Workflow
+
+- branch `feature/<issue nr>-<desc>` from `develop`
+- PR into `develop`, 1 approve, squash merge
+- after a sprint `develop` goes into `main`, which also publishes new images
+
+## Structure
+
+```
+backend/     FastAPI app, migrations, tests
+frontend/    React app, tests, nginx config
+db/init/     SQL run on first db start (btree_gist)
+docs/        data model + API
+.github/     CI + image pipelines
+```

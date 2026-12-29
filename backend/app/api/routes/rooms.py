@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import DbSession, get_current_user, require_admin
-from app.models import Booking, BookingStatus, Room
+from app.api.deps import CurrentUser, DbSession, get_current_user, require_admin
+from app.models import Booking, BookingStatus, Room, UserRole
 from app.schemas.booking import BookingRead
 from app.schemas.room import INT32_MAX, RoomCreate, RoomRead, RoomUpdate
 
@@ -41,8 +41,19 @@ async def commit_or_409(db: AsyncSession) -> None:
 
 
 @router.get("", response_model=list[RoomRead])
-async def list_rooms(db: DbSession, min_capacity: MinCapacity = None) -> list[Room]:
-    query = select(Room).where(Room.is_active).order_by(Room.name)
+async def list_rooms(
+    db: DbSession,
+    user: CurrentUser,
+    min_capacity: MinCapacity = None,
+    include_inactive: bool = False,
+) -> list[Room]:
+    query = select(Room).order_by(Room.name)
+    if include_inactive:
+        # Admin panel needs inactive rooms too, to reactivate them
+        if user.role != UserRole.ADMIN:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin role required")
+    else:
+        query = query.where(Room.is_active)
     if min_capacity is not None:
         query = query.where(Room.capacity >= min_capacity)
     return list(await db.scalars(query))
