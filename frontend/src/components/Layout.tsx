@@ -17,6 +17,9 @@ export default function Layout() {
                 Rooms
               </NavLink>
               <NavLink to="/my-bookings">My bookings</NavLink>
+              {user.role === "admin" && (
+                <NavLink to="/admin/rooms">Manage rooms</NavLink>
+              )}
               <span className="nav-end">{user.full_name}</span>
               <button type="button" className="link-button" onClick={logout}>
                 Log out
