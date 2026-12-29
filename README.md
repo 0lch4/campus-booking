@@ -36,12 +36,14 @@ The dev file also publishes the backend on `localhost:8000` for `npm run dev`. T
 
 ### Test accounts
 
-Created by the seed, together with rooms A-101, A-102, B-201, B-202.
+Created by the seed, together with 16 real PWr lecture rooms (e.g. `204 / A-1`, `301 / D-2`, with real seats + equipment) and ~200 bookings in PWr class blocks (7:30-9:00, 9:15-11:00, ...) from a week ago to 2 weeks ahead.
 
 | Email | Password | Role |
 |---|---|---|
 | admin@example.com | admin123 | admin |
-| user@example.com | user123 | user |
+| user@example.com | user123 | user, has own bookings |
+
+More users (`anna.nowak@example.com`, `piotr.wisniewski@example.com`, ...) also have password `user123`. Bookings are added only to an empty db, rerunning the seed doesn't duplicate them.
 
 ### Services
 
