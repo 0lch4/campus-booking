@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { mockApi, requests } from "../test/mockApi.ts";
-import { booking, renderApp, room, user } from "../test/renderApp.tsx";
+import { booking, item, renderApp, room, user } from "../test/renderApp.tsx";
 
 describe("MyBookingsPage", () => {
   it("cancels a booking after confirm", async () => {
@@ -10,6 +10,7 @@ describe("MyBookingsPage", () => {
     const fetchMock = mockApi({
       "GET /auth/me": { body: user },
       "GET /rooms": { body: [room] },
+      "GET /equipment": { body: [item] },
       "GET /bookings/me?upcoming=true": () => ({
         body: cancelled ? [] : [booking()],
       }),
@@ -40,6 +41,7 @@ describe("MyBookingsPage", () => {
     const fetchMock = mockApi({
       "GET /auth/me": { body: user },
       "GET /rooms": { body: [room] },
+      "GET /equipment": { body: [item] },
       "GET /bookings/me?upcoming=true": { body: [booking()] },
     });
     vi.stubGlobal(
@@ -59,6 +61,7 @@ describe("MyBookingsPage", () => {
     mockApi({
       "GET /auth/me": { body: user },
       "GET /rooms": { body: [room] },
+      "GET /equipment": { body: [item] },
       "GET /bookings/me?upcoming=true": { body: [] },
       "GET /bookings/me": {
         body: [
@@ -79,5 +82,21 @@ describe("MyBookingsPage", () => {
     expect(await screen.findByText("Past")).toBeInTheDocument();
     expect(screen.getByText("Cancelled")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  });
+
+  it("shows equipment bookings with the item name", async () => {
+    mockApi({
+      "GET /auth/me": { body: user },
+      "GET /rooms": { body: [room] },
+      "GET /equipment": { body: [item] },
+      "GET /bookings/me?upcoming=true": {
+        body: [booking({ room_id: null, equipment_id: 7 })],
+      },
+    });
+    renderApp("/my-bookings");
+
+    expect(
+      await screen.findByRole("link", { name: item.name }),
+    ).toHaveAttribute("href", "/equipment/7");
   });
 });

@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import type { Booking, Room, User } from "../api/types.ts";
+import type { Booking, Equipment, Room, User } from "../api/types.ts";
 import App from "../App.tsx";
 import AuthProvider from "../auth/AuthProvider.tsx";
 
@@ -22,10 +22,22 @@ export const room: Room = {
   created_at: "2026-01-01T00:00:00Z",
 };
 
+export const item: Equipment = {
+  id: 7,
+  name: "Laptop Dell Latitude 5440 #01",
+  category: "laptop",
+  inventory_number: "W4N/2024/0101",
+  location: "C-16, room 101",
+  description: "i5, 16 GB RAM",
+  is_active: true,
+  created_at: "2026-01-01T00:00:00Z",
+};
+
 export function booking(overrides: Partial<Booking> = {}): Booking {
   return {
     id: 1,
     room_id: 1,
+    equipment_id: null,
     user_id: 1,
     title: "Lab",
     starts_at: "2099-01-01T09:00:00Z",

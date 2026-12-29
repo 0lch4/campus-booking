@@ -2,7 +2,7 @@
 
 Room booking app for a campus, project for EMPPP course.
 
-Users log in, look through rooms and book them for a time slot. The db doesn't allow two active bookings of the same room at the same time. Admins add, edit and deactivate rooms.
+Users log in, look through rooms and equipment (laptops, projectors, cameras, kits...) and book them for a time slot. The db doesn't allow two active bookings of the same room or item at the same time. Admins add, edit and deactivate rooms and equipment.
 
 ## Stack
 
@@ -17,7 +17,7 @@ Needs Docker with compose.
 ```
 cp .env.example .env    # then set JWT_SECRET, at least 32 chars
 docker compose up -d
-docker compose exec backend python -m app.db.seed    # test users + rooms, once
+docker compose exec backend python -m app.db.seed    # test users, rooms + equipment, once
 ```
 
 - App: http://localhost:8080
@@ -36,12 +36,14 @@ The dev file also publishes the backend on `localhost:8000` for `npm run dev`. T
 
 ### Test accounts
 
-Created by the seed, together with rooms A-101, A-102, B-201, B-202.
+Created by the seed, together with 16 real PWr lecture rooms (e.g. `204 / A-1`, `301 / D-2`, with real seats + equipment) 92 pieces of equipment (e.g. Dell Latitude 5440, Epson EB-L210W, Meta Quest 3, Prusa MK4, Raspberry Pi 5) and ~400 room + equipment bookings in PWr class blocks (7:30-9:00, 9:15-11:00, ...) from a week ago to 2 weeks ahead.
 
 | Email | Password | Role |
 |---|---|---|
 | admin@example.com | admin123 | admin |
-| user@example.com | user123 | user |
+| user@example.com | user123 | user, has own bookings |
+
+More users (`anna.nowak@example.com`, `piotr.wisniewski@example.com`, ...) also have password `user123`. Bookings are added only to an empty db, rerunning the seed doesn't duplicate them.
 
 ### Services
 
@@ -60,6 +62,7 @@ Scripts in `db/init/` run only on first start of the db (empty volume), to rerun
 erDiagram
     users ||--o{ bookings : makes
     rooms ||--o{ bookings : has
+    equipment ||--o{ bookings : has
 
     users {
         int id PK
@@ -80,9 +83,21 @@ erDiagram
         timestamptz created_at
     }
 
+    equipment {
+        int id PK
+        varchar name UK
+        equipment_category category
+        varchar inventory_number UK
+        varchar location
+        text description
+        boolean is_active
+        timestamptz created_at
+    }
+
     bookings {
         int id PK
-        int room_id FK
+        int room_id FK "null for equipment"
+        int equipment_id FK "null for rooms"
         int user_id FK
         varchar title
         timestamptz starts_at
@@ -92,7 +107,7 @@ erDiagram
     }
 ```
 
-Overlapping active bookings of one room are blocked by an `EXCLUDE` constraint on `tstzrange(starts_at, ends_at, '[)')`, so 9:00–10:00 and 10:00–11:00 can both exist. Cancelled bookings don't block the slot. Rooms are never deleted, only deactivated, because bookings reference them.
+A booking is for a room or an item, never both (`CHECK`). Overlapping active bookings of one room or item are blocked by an `EXCLUDE` constraint on `tstzrange(starts_at, ends_at, '[)')`, so 9:00–10:00 and 10:00–11:00 can both exist. Cancelled bookings don't block the slot. Rooms and equipment are never deleted, only deactivated, because bookings reference them.
 
 More in [docs/data-model.md](docs/data-model.md), endpoints in [docs/api.md](docs/api.md).
 
