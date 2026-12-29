@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { api, errorText } from "../api/client.ts";
-import type { Booking, Room } from "../api/types.ts";
+import type { Booking, Equipment, Room } from "../api/types.ts";
 import Icon from "../components/Icon.tsx";
 import PageHeader from "../components/PageHeader.tsx";
 import { useApi } from "../hooks/useApi.ts";
+import { category } from "../utils/equipment.ts";
 import { formatDate, formatTime } from "../utils/time.ts";
 
 type Filter = "upcoming" | "all";
@@ -32,19 +33,57 @@ function groupByDay(bookings: Booking[]): [string, Booking[]][] {
   return [...groups];
 }
 
+function BookedThing({
+  booking,
+  roomNames,
+  itemsById,
+}: {
+  booking: Booking;
+  roomNames: Map<number, string>;
+  itemsById: Map<number, Equipment>;
+}) {
+  if (booking.equipment_id !== null) {
+    const item = itemsById.get(booking.equipment_id);
+    return (
+      <p className="muted">
+        <Icon name={item ? category(item.category).icon : "box"} size={14} />
+        <Link to={`/equipment/${booking.equipment_id}`}>
+          {item?.name ?? `Equipment #${booking.equipment_id}`}
+        </Link>
+        {item && <span className="agenda-extra">{item.location}</span>}
+      </p>
+    );
+  }
+  return (
+    <p className="muted">
+      <Icon name="pin" size={14} />
+      <Link to={`/rooms/${booking.room_id}`}>
+        {(booking.room_id !== null && roomNames.get(booking.room_id)) ||
+          `Room #${booking.room_id}`}
+      </Link>
+    </p>
+  );
+}
+
 export default function MyBookingsPage() {
   const [filter, setFilter] = useState<Filter>("upcoming");
   const bookings = useApi<Booking[]>(
     filter === "upcoming" ? "/bookings/me?upcoming=true" : "/bookings/me",
   );
-  // Only active rooms are listed, bookings of other rooms fall back to the id
+  // Only active rooms / items are listed, others fall back to the id
   const rooms = useApi<Room[]>("/rooms");
+  const items = useApi<Equipment[]>("/equipment");
   const roomNames = new Map(
     rooms.data?.map((room) => [room.id, room.name] as const),
   );
-  // Wait for room names too, so the list doesn't flash "Room #1" first.
-  // If rooms fail to load, the list is shown with the fallback names.
-  const list = rooms.loading && !rooms.data ? undefined : bookings.data;
+  const itemsById = new Map(
+    items.data?.map((item) => [item.id, item] as const),
+  );
+  // Wait for names too, so the list doesn't flash "Room #1" first.
+  // If they fail to load, the list is shown with the fallback names.
+  const namesLoading =
+    (rooms.loading && !rooms.data) || (items.loading && !items.data);
+  const list = namesLoading ? undefined : bookings.data;
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +144,8 @@ export default function MyBookingsPage() {
             {filter === "upcoming"
               ? "No upcoming bookings."
               : "No bookings yet."}{" "}
-            <Link to="/">Book a room</Link>
+            <Link to="/">Book a room</Link> or{" "}
+            <Link to="/equipment">equipment</Link>
           </p>
         </div>
       )}
@@ -127,13 +167,11 @@ export default function MyBookingsPage() {
                     </div>
                     <div className="agenda-body">
                       <h3>{booking.title}</h3>
-                      <p className="muted">
-                        <Icon name="pin" size={14} />
-                        <Link to={`/rooms/${booking.room_id}`}>
-                          {roomNames.get(booking.room_id) ??
-                            `Room #${booking.room_id}`}
-                        </Link>
-                      </p>
+                      <BookedThing
+                        booking={booking}
+                        roomNames={roomNames}
+                        itemsById={itemsById}
+                      />
                     </div>
                     {state === "upcoming" ? (
                       <button

@@ -45,6 +45,10 @@ export default function Layout() {
             <Icon name="building" />
             Rooms
           </NavLink>
+          <NavLink to="/equipment">
+            <Icon name="box" />
+            Equipment
+          </NavLink>
           <NavLink to="/my-bookings">
             <Icon name="list" />
             My bookings
@@ -55,6 +59,10 @@ export default function Layout() {
               <NavLink to="/admin/rooms">
                 <Icon name="settings" />
                 Manage rooms
+              </NavLink>
+              <NavLink to="/admin/equipment">
+                <Icon name="laptop" />
+                Manage equipment
               </NavLink>
             </>
           )}
