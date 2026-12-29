@@ -30,8 +30,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <>
+    <div className="auth-card">
       <h1>Register</h1>
+      <p className="muted auth-sub">Create an account to start booking.</p>
       <form className="form" onSubmit={handleSubmit}>
         <label>
           Full name
@@ -74,9 +75,9 @@ export default function RegisterPage() {
           {pending ? "Creating account…" : "Register"}
         </button>
       </form>
-      <p>
+      <p className="auth-switch">
         Already have an account? <Link to="/login">Log in</Link>
       </p>
-    </>
+    </div>
   );
 }
