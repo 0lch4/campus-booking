@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, errorText } from "../api/client.ts";
 import type { Room } from "../api/types.ts";
+import PageHeader from "../components/PageHeader.tsx";
 import { useApi } from "../hooks/useApi.ts";
 
 type RoomForm = {
@@ -111,57 +112,18 @@ export default function AdminRoomsPage() {
     );
   }
 
+  const activeCount = rooms?.filter((room) => room.is_active).length ?? 0;
+
   return (
     <>
-      <h1>Manage rooms</h1>
-      <form className="form" onSubmit={handleSubmit}>
-        <h2>{editingId === null ? "Add room" : `Edit ${form.name}`}</h2>
-        <label>
-          Name
-          <input
-            required
-            maxLength={100}
-            value={form.name}
-            onChange={(event) => update("name", event.target.value)}
-          />
-        </label>
-        <label>
-          Building
-          <input
-            required
-            maxLength={100}
-            value={form.building}
-            onChange={(event) => update("building", event.target.value)}
-          />
-        </label>
-        <label>
-          Capacity
-          <input
-            type="number"
-            required
-            min={1}
-            value={form.capacity}
-            onChange={(event) => update("capacity", event.target.value)}
-          />
-        </label>
-        <label>
-          Description
-          <input
-            value={form.description}
-            onChange={(event) => update("description", event.target.value)}
-          />
-        </label>
-        <div className="actions">
-          <button type="submit" disabled={pending}>
-            {editingId === null ? "Add room" : "Save"}
-          </button>
-          {editingId !== null && (
-            <button type="button" onClick={resetForm}>
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
+      <PageHeader
+        title="Manage rooms"
+        subtitle={
+          rooms
+            ? `${activeCount} active, ${rooms.length - activeCount} inactive`
+            : "Add, edit and deactivate rooms."
+        }
+      />
       {(error ?? loadError) && (
         <p className="error" role="alert">
           {error ?? loadError}
@@ -172,43 +134,110 @@ export default function AdminRoomsPage() {
           {message}
         </p>
       )}
-      {!rooms && !loadError && <p>Loading…</p>}
-      {rooms && rooms.length === 0 && <p className="muted">No rooms yet.</p>}
-      {rooms && rooms.length > 0 && (
-        <ul className="cards">
-          {rooms.map((room) => (
-            <li
-              key={room.id}
-              className={room.is_active ? "card" : "card inactive"}
-            >
-              <div>
-                <h2>{room.name}</h2>
-                <p className="muted">
-                  Building {room.building} · {room.capacity} seats
-                  {!room.is_active && " · Inactive"}
-                </p>
-                {room.description && <p>{room.description}</p>}
-              </div>
-              <div className="actions">
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => startEdit(room)}
+      <div className="admin-layout">
+        <form className="form panel sticky" onSubmit={handleSubmit}>
+          <h2>{editingId === null ? "Add room" : `Edit ${form.name}`}</h2>
+          <label>
+            Name
+            <input
+              required
+              maxLength={100}
+              placeholder="e.g. 204 / A-1"
+              value={form.name}
+              onChange={(event) => update("name", event.target.value)}
+            />
+          </label>
+          <div className="row">
+            <label>
+              Building
+              <input
+                required
+                maxLength={100}
+                placeholder="A-1"
+                value={form.building}
+                onChange={(event) => update("building", event.target.value)}
+              />
+            </label>
+            <label>
+              Capacity
+              <input
+                type="number"
+                required
+                min={1}
+                value={form.capacity}
+                onChange={(event) => update("capacity", event.target.value)}
+              />
+            </label>
+          </div>
+          <label>
+            Description
+            <textarea
+              rows={3}
+              value={form.description}
+              onChange={(event) => update("description", event.target.value)}
+            />
+          </label>
+          <div className="actions">
+            <button type="submit" disabled={pending}>
+              {editingId === null ? "Add room" : "Save"}
+            </button>
+            {editingId !== null && (
+              <button type="button" onClick={resetForm}>
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div>
+          {!rooms && !loadError && <p className="muted">Loading…</p>}
+          {rooms && rooms.length === 0 && (
+            <p className="muted">No rooms yet.</p>
+          )}
+          {rooms && rooms.length > 0 && (
+            <ul className="rows">
+              {rooms.map((room) => (
+                <li
+                  key={room.id}
+                  className={room.is_active ? "row-item" : "row-item inactive"}
                 >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => setActive(room, !room.is_active)}
-                >
-                  {room.is_active ? "Deactivate" : "Activate"}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+                  <div className="row-main">
+                    <h3>
+                      {room.name}
+                      {!room.is_active && (
+                        <span className="badge cancelled">Inactive</span>
+                      )}
+                    </h3>
+                    <p className="muted">
+                      Building {room.building} · {room.capacity} seats
+                    </p>
+                    {room.description && (
+                      <p className="row-text">{room.description}</p>
+                    )}
+                  </div>
+                  <div className="actions">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => startEdit(room)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className={room.is_active ? "danger-button" : undefined}
+                      disabled={pending}
+                      onClick={() => setActive(room, !room.is_active)}
+                    >
+                      {room.is_active ? "Deactivate" : "Activate"}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </>
   );
 }

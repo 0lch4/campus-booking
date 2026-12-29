@@ -33,8 +33,9 @@ export default function LoginPage() {
   }
 
   return (
-    <>
+    <div className="auth-card">
       <h1>Log in</h1>
+      <p className="muted auth-sub">Book rooms on campus in a few clicks.</p>
       <form className="form" onSubmit={handleSubmit}>
         <label>
           Email
@@ -65,9 +66,9 @@ export default function LoginPage() {
           {pending ? "Logging in…" : "Log in"}
         </button>
       </form>
-      <p>
+      <p className="auth-switch">
         No account? <Link to="/register">Register</Link>
       </p>
-    </>
+    </div>
   );
 }

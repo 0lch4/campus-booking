@@ -1,40 +1,84 @@
 import { NavLink, Outlet } from "react-router";
 import { useAuth } from "../auth/useAuth.ts";
+import Icon from "./Icon.tsx";
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter((part) => /^\p{Lu}/u.test(part))
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("");
+}
 
 export default function Layout() {
   const { user, logout } = useAuth();
 
+  // Login + register get a simple centered page, without the sidebar
+  if (!user) {
+    return (
+      <div className="auth-shell">
+        <NavLink to="/" className="brand">
+          <span className="brand-mark">
+            <Icon name="calendar" size={18} />
+          </span>
+          Campus Booking
+        </NavLink>
+        <main className="auth-main">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <>
-      <header className="header">
-        <nav className="container nav">
-          <NavLink to="/" className="brand">
-            Campus Booking
+    <div className="shell">
+      <aside className="sidebar">
+        <NavLink to="/" className="brand">
+          <span className="brand-mark">
+            <Icon name="calendar" size={18} />
+          </span>
+          Campus Booking
+        </NavLink>
+        <nav className="nav" aria-label="Main">
+          <NavLink to="/" end>
+            <Icon name="building" />
+            Rooms
           </NavLink>
-          {user ? (
+          <NavLink to="/my-bookings">
+            <Icon name="list" />
+            My bookings
+          </NavLink>
+          {user.role === "admin" && (
             <>
-              <NavLink to="/" end>
-                Rooms
+              <p className="nav-section">Admin</p>
+              <NavLink to="/admin/rooms">
+                <Icon name="settings" />
+                Manage rooms
               </NavLink>
-              <NavLink to="/my-bookings">My bookings</NavLink>
-              {user.role === "admin" && (
-                <NavLink to="/admin/rooms">Manage rooms</NavLink>
-              )}
-              <span className="nav-end">{user.full_name}</span>
-              <button type="button" className="link-button" onClick={logout}>
-                Log out
-              </button>
             </>
-          ) : (
-            <NavLink to="/login" className="nav-end">
-              Log in
-            </NavLink>
           )}
         </nav>
-      </header>
-      <main className="container">
+        <div className="user-card">
+          <span className="avatar">{initials(user.full_name) || "?"}</span>
+          <div className="user-info">
+            <strong>{user.full_name}</strong>
+            <span>{user.role === "admin" ? "Administrator" : user.email}</span>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={logout}
+            aria-label="Log out"
+            title="Log out"
+          >
+            <Icon name="logout" />
+          </button>
+        </div>
+      </aside>
+      <main className="content">
         <Outlet />
       </main>
-    </>
+    </div>
   );
 }

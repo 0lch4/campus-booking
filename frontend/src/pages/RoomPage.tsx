@@ -2,11 +2,16 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { api, errorText } from "../api/client.ts";
 import type { Booking, Room } from "../api/types.ts";
+import DayTimeline from "../components/DayTimeline.tsx";
+import Icon from "../components/Icon.tsx";
 import { useApi } from "../hooks/useApi.ts";
+import { CLASS_BLOCKS } from "../utils/slots.ts";
 import {
   dayRange,
+  formatDate,
   formatTime,
   localDateTime,
+  shiftDate,
   todayDate,
 } from "../utils/time.ts";
 
@@ -17,8 +22,8 @@ export default function RoomPage() {
 
   const [date, setDate] = useState(todayDate);
   const [title, setTitle] = useState("");
-  const [start, setStart] = useState("09:00");
-  const [end, setEnd] = useState("10:00");
+  const [start, setStart] = useState("09:15");
+  const [end, setEnd] = useState("11:00");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -70,106 +75,187 @@ export default function RoomPage() {
     }
   }
 
+  const today = todayDate();
+
   return (
     <>
-      <p>
-        <Link to="/">← All rooms</Link>
+      <p className="back">
+        <Link to="/">
+          <Icon name="left" size={16} />
+          All rooms
+        </Link>
       </p>
       {room.error && (
         <p className="error" role="alert">
           {room.error}
         </p>
       )}
-      {room.loading && <p>Loading…</p>}
+      {room.loading && <p className="muted">Loading…</p>}
       {room.data && (
         <>
-          <h1>{room.data.name}</h1>
-          <p className="muted">
-            Building {room.data.building} · {room.data.capacity} seats
-          </p>
-          {room.data.description && <p>{room.data.description}</p>}
+          <div className="hero">
+            <div>
+              <h1>{room.data.name}</h1>
+              {room.data.description && <p>{room.data.description}</p>}
+            </div>
+            <div className="hero-stats">
+              <span className="stat">
+                <Icon name="building" />
+                {room.data.building}
+              </span>
+              <span className="stat">
+                <Icon name="users" />
+                {room.data.capacity} seats
+              </span>
+            </div>
+          </div>
 
           {!room.data.is_active ? (
-            <p>This room is not available for booking.</p>
+            <p className="notice">This room is not available for booking.</p>
           ) : (
-            <>
-              <h2>Bookings</h2>
-              <label className="filter">
-                Day
-                <input
-                  type="date"
-                  min={todayDate()}
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
+            <div className="room-layout">
+              <section className="panel">
+                <div className="panel-head">
+                  <h2>Bookings</h2>
+                  <div className="day-picker">
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label="Previous day"
+                      disabled={date <= today}
+                      onClick={() => setDate(shiftDate(date, -1))}
+                    >
+                      <Icon name="left" />
+                    </button>
+                    <label className="filter">
+                      <span className="sr-only">Day</span>
+                      <input
+                        type="date"
+                        aria-label="Day"
+                        min={today}
+                        value={date}
+                        onChange={(event) => setDate(event.target.value)}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label="Next day"
+                      onClick={() => setDate(shiftDate(date || today, 1))}
+                    >
+                      <Icon name="right" />
+                    </button>
+                  </div>
+                </div>
+                {date && (
+                  <p className="muted day-label">
+                    {formatDate(`${date}T12:00`)}
+                  </p>
+                )}
+                <DayTimeline
+                  bookings={bookings.data ?? []}
+                  start={start}
+                  end={end}
                 />
-              </label>
-              {bookings.error && (
-                <p className="error" role="alert">
-                  {bookings.error}
-                </p>
-              )}
-              {bookings.loading && !bookings.data && <p>Loading…</p>}
-              {bookings.data && bookings.data.length === 0 && (
-                <p className="muted">No bookings on this day.</p>
-              )}
-              {bookings.data && bookings.data.length > 0 && (
-                <ul className="slots">
-                  {bookings.data.map((booking) => (
-                    <li key={booking.id}>
-                      <strong>
-                        {formatTime(booking.starts_at)}–
-                        {formatTime(booking.ends_at)}
-                      </strong>{" "}
-                      {booking.title}
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <h2>New booking</h2>
-              <form className="form" onSubmit={handleSubmit}>
-                <label>
-                  Title
-                  <input
-                    required
-                    maxLength={200}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                  />
-                </label>
-                <label>
-                  Start
-                  <input
-                    type="time"
-                    required
-                    value={start}
-                    onChange={(event) => setStart(event.target.value)}
-                  />
-                </label>
-                <label>
-                  End
-                  <input
-                    type="time"
-                    required
-                    value={end}
-                    onChange={(event) => setEnd(event.target.value)}
-                  />
-                </label>
-                {error && (
+                {bookings.error && (
                   <p className="error" role="alert">
-                    {error}
+                    {bookings.error}
                   </p>
                 )}
-                {message && (
-                  <p className="success" role="status">
-                    {message}
+                {bookings.loading && !bookings.data && (
+                  <p className="muted">Loading…</p>
+                )}
+                {bookings.data && bookings.data.length === 0 && (
+                  <p className="empty-inline">
+                    <Icon name="check" />
+                    No bookings on this day.
                   </p>
                 )}
-                <button type="submit" disabled={pending}>
-                  {pending ? "Booking…" : "Book"}
-                </button>
-              </form>
-            </>
+                {bookings.data && bookings.data.length > 0 && (
+                  <ul className="slots">
+                    {bookings.data.map((booking) => (
+                      <li key={booking.id}>
+                        <strong>
+                          {formatTime(booking.starts_at)}–
+                          {formatTime(booking.ends_at)}
+                        </strong>{" "}
+                        {booking.title}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="panel">
+                <h2>New booking</h2>
+                <form className="form" onSubmit={handleSubmit}>
+                  <label>
+                    Title
+                    <input
+                      required
+                      maxLength={200}
+                      placeholder="e.g. Bazy danych - laboratorium"
+                      value={title}
+                      onChange={(event) => setTitle(event.target.value)}
+                    />
+                  </label>
+                  <div>
+                    <p className="field-label">Class block</p>
+                    <div className="blocks">
+                      {CLASS_BLOCKS.map((block) => (
+                        <button
+                          key={block.start}
+                          type="button"
+                          className="block"
+                          aria-pressed={
+                            start === block.start && end === block.end
+                          }
+                          onClick={() => {
+                            setStart(block.start);
+                            setEnd(block.end);
+                          }}
+                        >
+                          {block.start}–{block.end}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="row">
+                    <label>
+                      Start
+                      <input
+                        type="time"
+                        required
+                        value={start}
+                        onChange={(event) => setStart(event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      End
+                      <input
+                        type="time"
+                        required
+                        value={end}
+                        onChange={(event) => setEnd(event.target.value)}
+                      />
+                    </label>
+                  </div>
+                  {error && (
+                    <p className="error" role="alert">
+                      {error}
+                    </p>
+                  )}
+                  {message && (
+                    <p className="success" role="status">
+                      {message}
+                    </p>
+                  )}
+                  <button type="submit" disabled={pending}>
+                    {pending ? "Booking…" : "Book"}
+                  </button>
+                </form>
+              </section>
+            </div>
           )}
         </>
       )}

@@ -20,6 +20,14 @@ export function dayRange(date: string): { from: string; to: string } {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
+/** YYYY-MM-DD moved by `days`, e.g. for previous / next day buttons. */
+export function shiftDate(date: string, days: number): string {
+  const day = new Date(`${date}T12:00`);
+  day.setDate(day.getDate() + days);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}
+
 /** Date in local time, e.g. "Mon, Dec 7, 2026", the format follows the browser language. */
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString([], {
