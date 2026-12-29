@@ -17,6 +17,14 @@ docker compose exec backend python -m app.db.seed    # test users + rooms, once
 
 To skip the `-f` flags, add `COMPOSE_FILE=docker-compose.yml;docker-compose.dev.yml` to `.env` (use `:` instead of `;` on Linux / macOS).
 
+## Images
+
+`.github/workflows/images.yml` builds the backend and frontend images and pushes them to GHCR (`ghcr.io/0lch4/campus-booking-backend`, `-frontend`):
+
+- push to `main`: `latest` + `sha-<commit>`
+- tag `v1.2.0`: `1.2.0` + `1.2`
+- can also be started by hand in Actions (Run workflow)
+
 ## Database
 
 ```
